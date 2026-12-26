@@ -1,0 +1,24 @@
+# only what belongs to the mod; everything else in the working folder stays local
+/*
+!/.gitattributes
+!/.gitignore
+!/LICENSE
+!/README.md
+!/CHANGELOG.md
+!/HOW-IT-WORKS.md
+!/THIRD_PARTY.md
+!/KCDHDR.ini
+!/build.sh
+!/build_shaders.sh
+!/make_package.sh
+!/src/
+!/shaders/
+!/pkg/
+!/third_party/
+/pkg/install/
+/third_party/dl/
+/third_party/imgui/imgui_demo.cpp
+/third_party/imgui/misc/
+/third_party/imgui/backends/*
+!/third_party/imgui/backends/imgui_impl_dx11.*
+*.bak*
