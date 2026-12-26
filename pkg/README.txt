@@ -79,8 +79,7 @@ OTHER MODS
 
 GOOD TO KNOW
 - Videos and loading screens stay in SDR brightness and are not dimmed.
-- Cost: 0.2 to 0.3 ms per frame at 1080p on an RTX 4070, 0.5 ms at 4K on an
-  RX 9070 XT.
+- Cost: under 0.5 ms per frame at 1080p on an RTX 4070.
 - Made for game version 1.9.8 and tested with the Steam version. The installer
   also finds GOG and Epic copies, which I can't test: please tell me if it
   works.
