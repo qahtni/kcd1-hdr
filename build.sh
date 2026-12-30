@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build KCDHDR.asi (x64, mingw-w64). ImGui objects are kept in out/obj.
-set -eu; cd "$(dirname "$0")"; mkdir -p out/obj; X=x86_64-w64-mingw32; W="-Wall -Wextra -Wno-cast-function-type -Wno-unused-parameter -Wno-misleading-indentation -Wno-unused-value -Wno-missing-field-initializers"
+set -eu; export LC_ALL=C; cd "$(dirname "$0")"; mkdir -p out/obj; X=x86_64-w64-mingw32; W="-fno-strict-aliasing -Wall -Wextra -Wno-cast-function-type -Wno-unused-parameter -Wno-misleading-indentation -Wno-unused-value -Wno-missing-field-initializers"
 I="-Ithird_party/imgui -DIMGUI_DISABLE_DEMO_WINDOWS -DIMGUI_DISABLE_DEBUG_TOOLS -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS -DIMGUI_DISABLE_WIN32_DEFAULT_IME_FUNCTIONS -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS"; CXX="$X-g++ -O2 -fno-exceptions -fno-rtti -fno-threadsafe-statics -ffunction-sections -fdata-sections"
 export X W I CXX
 printf '%s\n' imgui imgui_draw imgui_tables imgui_widgets | xargs -P4 -I{} sh -c '[ out/obj/{}.o -nt third_party/imgui/{}.cpp ] && [ out/obj/{}.o -nt build.sh ] || $CXX $I -w -c third_party/imgui/{}.cpp -o out/obj/{}.o'

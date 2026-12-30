@@ -32,7 +32,7 @@ Knee FindKnee()
 }
 float3 FilmUp(float3 x, Knee k)         // Highlights 0.5: straight on from the knee; more: bright parts spread further apart (a sky is only 2-4 times the start)
 {
-    float3 up = k.x * pow(max(x / k.x, 1), 1 + 0.7 * max(Highlights - 0.5, 0)), s = Film(x);
+    float3 up = k.x * pow(max(x / k.x, 1), 1 + 0.7 * max(Highlights - 0.5, 0)), s = min(Film(x), lerp(1, 4, saturate(2 * Highlights)));      // the film curve itself goes past 1.0 (to 1.96 with the game's numbers); at 0 % that is cut off like on an 8-bit screen
     return x > k.x ? max(HighlightStart + k.slope * (up - k.x) * min(2 * Highlights, 1), s) : s;
 }
 float3 Shafts(float3 c, float3 s, float stop) { return Enc(c) + s * (1 - min(Enc(c), stop)); }   // sun rays: laid over like in the original, but above "stop" they keep their strength

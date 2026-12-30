@@ -15,7 +15,8 @@ cbuffer KCDHDR : register(b13)
     float HighlightColor;  // 0: bright parts keep the bleached colour of the SDR picture, 1: the colour the scene has there
     float WideColor;       // strong colours go beyond what SDR can show, up to P3
     float Glow;            // strength of the game's bloom, 1 = as in the original
-    float2 Unused;
+    float Hold;            // analysis view: this frame has no 3D, the held picture counts
+    float Unused;
 };
 static const float3 LUMA709 = float3(0.2126, 0.7152, 0.0722);
 float3 Enc(float3 c) { return c < 0.0031308 ? 12.92 * c : 1.055 * pow(max(c, 1e-7), 1.0 / 2.4) - 0.055; }

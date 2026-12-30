@@ -33,8 +33,10 @@ Press F10, or both controller sticks at once. Close with F10, Esc or B.
 - Peak brightness: taken from the display. On Linux it is often unknown and
   set to 1000 nits: use "Set up for your display".
 - Game menus and HUD: dims texts, icons and maps, not the scene.
+- Advanced, HDR analysis: measures the picture in nits, with a colour diagram
+  and a brightness graph. For testing, off after a restart.
 All sliders move in steps of 5, with RB held in steps of 25.
-The settings are saved in Bin\Win64\KCDHDR.ini when you close the window.
+The settings are saved in Bin\Win64\KCDHDR.ini as you change them.
 The keys can be changed there too.
 
 INSTALL (WINDOWS)
@@ -101,3 +103,5 @@ FILES
   install\Dear-ImGui-LICENSE.txt).
 - The way bright colours are kept follows an idea from RenoDX. No RenoDX code
   is used.
+- The HDR analysis view is modelled on Lilium's HDR analysis shader
+  (github.com/EndlesslyFlowering/ReShade_HDR_shaders). None of its code is used.

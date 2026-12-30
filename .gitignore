@@ -11,6 +11,8 @@
 !/build.sh
 !/build_shaders.sh
 !/make_package.sh
+!/kcd_render.py
+!/kcd_parts/
 !/src/
 !/shaders/
 !/pkg/

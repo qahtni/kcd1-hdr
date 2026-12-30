@@ -8,7 +8,7 @@ one() { # file entry target name define
   (cd out/sh && rm -f "$4.dxbc" && FXC_OUT="$4.dxbc" wine "$F" "$D" "$4.hlsl" "$2" "$3" 8000 2>&1 | tr -d '\r' | grep -a -E 'error|warning' ) || true
   [ -s "out/sh/$4.dxbc" ] || { echo "FAILED $4"; exit 1; }
   { echo "static const unsigned char sh_$4[] = {"; xxd -i < "out/sh/$4.dxbc"; echo "};"; } >> out/sh/shaders.h; }
-one present.hlsl vs vs_5_0 fsvs; one present.hlsl ps ps_5_0 present; one present.hlsl copyps ps_5_0 copy; one present.hlsl uips ps_5_0 uiscale; one present.hlsl backps ps_5_0 back; one present.hlsl holdps ps_5_0 hold
+one present.hlsl vs vs_5_0 fsvs; one present.hlsl ps ps_5_0 present; one present.hlsl copyps ps_5_0 copy; one present.hlsl uips ps_5_0 uiscale; one present.hlsl backps ps_5_0 back; one present.hlsl holdps ps_5_0 hold; one present.hlsl measure cs_5_0 measure MEASURE
 one tonemap.hlsl main ps_5_0 tone; one tonemap.hlsl main ps_5_0 tone_luma LUMA; one tonemap.hlsl main ps_5_0 tone_nochart NOCHART; one tonemap.hlsl main ps_5_0 tone_legacy LEGACYKEY
 for x in TAA1 TAA2 SHARPEN LENS STRETCH; do one postaa.hlsl main ps_5_0 $(echo $x | tr A-Z a-z) $x; done
 cp out/sh/shaders.h src/shaders.h; : > out/sh/shaders.h

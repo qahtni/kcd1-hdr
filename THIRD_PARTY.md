@@ -23,3 +23,11 @@ It is not stored in this repository. The release archive ships it as `install/ve
 - Project: https://github.com/clshortfuse/renodx
 
 The way the colour of bright parts is kept follows an idea from RenoDX (squeeze the colour into the range of the game's colour chart, look it up, undo the squeeze). The code here is written from scratch, nothing was copied.
+
+## Lilium's HDR analysis (idea only)
+
+- Project: https://github.com/EndlesslyFlowering/ReShade_HDR_shaders
+- Author: Lilium (EndlesslyFlowering)
+- License of that project: GPL-3.0
+
+The analysis view of this mod shows the same kind of readings as Lilium's ReShade shader, which Steam's Game Mode also offers as "Analysis": brightest, average and darkest spot, colour ranges, a colour diagram and a brightness graph. The idea and the choice of readings are Lilium's. No code or data was taken from that project; the shader and the panel here were written for this mod.

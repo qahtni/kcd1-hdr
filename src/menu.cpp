@@ -3,6 +3,8 @@
 #include <d3d11.h>
 #include <stdio.h>
 #include <math.h>
+#include <string.h>
+#include <stdlib.h>
 #include "imgui.h"
 #include "backends/imgui_impl_dx11.h"
 #include "menu.h"
@@ -40,7 +42,8 @@ static void feed(MenuInfo *mi, int open)
         else if ((in.dx || in.dy) && ++stuck > 5) { mouse.x += in.dx; mouse.y += in.dy; } }
     mouse.x = fminf(fmaxf(mouse.x, 0), (float)mi->w - 1); mouse.y = fminf(fmaxf(mouse.y, 0), (float)mi->h - 1);
     CURSORINFO ci = { sizeof ci, 0, nullptr, { 0, 0 } }; io.MouseDrawCursor = !(GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING));
-    io.AddFocusEvent(fg); io.AddMousePosEvent(mouse.x, mouse.y); io.AddMouseButtonEvent(0, fg && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)); io.AddMouseButtonEvent(1, fg && (GetAsyncKeyState(VK_RBUTTON) & 0x8000)); if (in.wheel) io.AddMouseWheelEvent(0, in.wheel);
+    io.AddFocusEvent(fg); io.AddMousePosEvent(mouse.x, mouse.y); const bool swap = GetSystemMetrics(SM_SWAPBUTTON) != 0;     // GetAsyncKeyState tells the physical buttons
+    io.AddMouseButtonEvent(0, fg && (GetAsyncKeyState(swap ? VK_RBUTTON : VK_LBUTTON) & 0x8000)); io.AddMouseButtonEvent(1, fg && (GetAsyncKeyState(swap ? VK_LBUTTON : VK_RBUTTON) & 0x8000)); if (in.wheel) io.AddMouseWheelEvent(0, in.wheel);
     static const struct { int vk; ImGuiKey k; } K[] = { { VK_UP, ImGuiKey_UpArrow }, { VK_DOWN, ImGuiKey_DownArrow }, { VK_LEFT, ImGuiKey_LeftArrow }, { VK_RIGHT, ImGuiKey_RightArrow }, { VK_RETURN, ImGuiKey_Enter }, { VK_SPACE, ImGuiKey_Space }, { VK_ESCAPE, ImGuiKey_Escape }, { VK_TAB, ImGuiKey_Tab }, { VK_BACK, ImGuiKey_Backspace }, { VK_DELETE, ImGuiKey_Delete }, { VK_HOME, ImGuiKey_Home }, { VK_END, ImGuiKey_End }, { VK_LCONTROL, ImGuiKey_LeftCtrl }, { VK_LSHIFT, ImGuiKey_LeftShift } };
     for (auto &k : K) io.AddKeyEvent(k.k, fg && (GetAsyncKeyState(k.vk) & 0x8000));
     io.AddKeyEvent(ImGuiMod_Ctrl, fg && (GetAsyncKeyState(VK_CONTROL) & 0x8000)); io.AddKeyEvent(ImGuiMod_Shift, fg && (GetAsyncKeyState(VK_SHIFT) & 0x8000));
@@ -84,7 +87,7 @@ static void setup(MenuInfo *mi, float s)
     ImGui::SeparatorText(T[p - 1]);
     if (p == 1) { bool a = C.peak <= 0; char t[80]; snprintf(t, sizeof t, mi->guess ? "Unknown display: assume %.0f nits" : "From the display (%.0f nits)", mi->disp_peak); if (ImGui::Checkbox(t, &a)) C.peak = a ? 0 : five(mi->disp_peak, 250, 4000);
         if (!a) nits("##peak", &C.peak, 250, 4000);
-        note("There is a square inside the bright square. Untick the box and raise the value until the inner square just disappears. If you never see it, the display's own value is right."); }
+        note("The display's own value is usually right. To check it: untick the box, lower the value until you see a second square inside the bright one, then raise it until that square just disappears."); }
     else if (p == 2) { nits("##paper", &C.paper, 80, 500); note("The page should look like paper in a well-lit room: clearly white, but not like a lamp. The small square on it is a highlight and should stand out."); }
     else { ImGui::RadioButton("Gamma 2.2", &C.g22, 1); ImGui::SameLine(); ImGui::RadioButton("sRGB (lighter)", &C.g22, 0); note("The bars get lighter from left to right. The first one or two may be lost in black, from the third on you should see them. If not, take sRGB."); }
     ImGui::Spacing(); const ImVec2 b(110 * s, 0);
@@ -93,14 +96,16 @@ static void setup(MenuInfo *mi, float s)
 }
 static void window(MenuInfo *mi)
 {
-    const float s = scale; ImGui::SetNextWindowPos(ImVec2(40 * s, mi->h * .5f), ImGuiCond_Appearing, ImVec2(0, .5f)); ImGui::SetNextWindowSize(ImVec2(470 * s, 0));
+    const float s = scale; ImGui::SetNextWindowPos(ImVec2(40 * s, mi->h * .5f), ImGuiCond_Appearing, ImVec2(0, .5f)); ImGui::SetNextWindowSize(ImVec2(470 * s, 0)); ImGui::SetNextWindowSizeConstraints(ImVec2(470 * s, 0), ImVec2(470 * s, mi->h - 40 * s));
     bool open = true;
     if (ImGui::Begin("KCD HDR", &open, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings)) {
+        ImVec2 at = ImGui::GetWindowPos(); const float over = at.y + ImGui::GetWindowHeight() - (mi->h - 20 * s); if (over > 0 && at.y > 20 * s) ImGui::SetWindowPos(ImVec2(at.x, fmaxf(at.y - over, 20 * s)));   // "Advanced" opened: stay on the screen
         if (mi->hdr_out) ImGui::TextColored(ImVec4(.55f, .85f, .45f, 1), mi->guess ? "HDR10 on" : "HDR10 on, display peak %.0f nits", mi->disp_peak);
         else {
-            ImGui::TextColored(ImVec4(.95f, .65f, .30f, 1), "Windows HDR is off, so this is the normal picture");
-            if (ImGui::Button("Turn on Windows HDR", ImVec2(-1, 0))) win_hdr_set(1);
-            note("Stays on after the game; same switch as in Windows' display settings."); }
+            ImGui::TextColored(ImVec4(.95f, .65f, .30f, 1), mi->wine ? "HDR is off, so this is the normal picture" : "Windows HDR is off, so this is the normal picture");
+            if (mi->wine) note("Steam Deck OLED and Linux: play in Steam's Game Mode with HDR switched on in its display settings. There is no HDR on a Mac.");
+            else { if (ImGui::Button("Turn on Windows HDR", ImVec2(-1, 0))) win_hdr_set(1);
+                note("Stays on after the game; same switch as in Windows' display settings."); } }
         if (mi->hdr_out && !mi->scene && !mi->stock) note("This screen has no HDR scene (video, loading or a picture the mod does not know).");
         if (mi->pattern && mi->hdr_out) setup(mi, s); else {
         ImGui::Spacing(); ImGui::BeginDisabled(!mi->hdr_out);
@@ -124,33 +129,83 @@ static void window(MenuInfo *mi)
             float st = C.start * 100; ImGui::TextUnformatted("Highlights start at"); if (nits("##start", &st, 10, 80, "%.0f %% of white")) C.start = st / 100;
             ImGui::TextUnformatted("Shadows"); ImGui::SameLine(); ImGui::RadioButton("Gamma 2.2", &C.g22, 1); ImGui::SameLine(); ImGui::RadioButton("sRGB (lighter)", &C.g22, 0);
             bool m = C.mode == 1; if (ImGui::Checkbox("Brightness map", &m)) C.mode = m;
-            if (m) note("Grey: normal picture. Green: highlights to 400 nits. Yellow: to 700. Red: brighter."); }
+            if (m) note("Grey: normal picture. Green: highlights to 400 nits. Yellow: to 700. Red: brighter.");
+            bool a = C.analysis != 0; if (ImGui::Checkbox("HDR analysis", &a)) C.analysis = a;
+            if (a) note("Measures the picture as it goes to the display. For testing: it stays on when this window is closed, and off after a restart. Modelled on Lilium's HDR analysis, the one in Steam's Game Mode."); }
         ImGui::EndDisabled(); ImGui::Spacing(); ImGui::Separator();
         if (ImGui::Button("Defaults", ImVec2(110 * s, 0))) { cfg_defaults(); mi->stock = mi->pattern = 0; }
         ImGui::SameLine(); if (ImGui::Button("Close", ImVec2(110 * s, 0))) open = false;
-        ImGui::SameLine(); ImGui::TextDisabled("saved when closed");
+        ImGui::SameLine(); ImGui::TextDisabled("saved automatically");
     }}
     ImGui::End();
-    if (!open || (!ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))) close_it = true;
+    static bool edited; const bool was = edited; edited = ImGui::IsAnyItemActive() || ImGui::GetIO().WantTextInput;      // B or Esc that leaves a slider does only that
+    if (!open || (!edited && !was && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))) close_it = true;
 }
 static void hint(MenuInfo *mi)
 {
-    static float t; t += ImGui::GetIO().DeltaTime; const float len = 12; if (t > len) { C.hint = 2; return; }
+    static float t; t += ImGui::GetIO().DeltaTime; const float len = 12; if (t > len) { hint_done(); return; }
     float a = fminf(1, fminf(t, len - t)); ImGui::PushStyleVar(ImGuiStyleVar_Alpha, a); ImGui::SetNextWindowPos(ImVec2(24 * scale, 24 * scale));
     ImGui::Begin("##hint", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing);
-    ImGui::Text("KCD HDR: %s%s for settings", key_name(C.key), C.pad ? " or both sticks pressed" : ""); if (C.cmp && mi->hdr_out) ImGui::Text("%s switches between HDR and the original", key_name(C.cmp)); if (!mi->hdr_out) ImGui::TextColored(ImVec4(.95f, .65f, .30f, 1), "Windows HDR is off"); ImGui::End(); ImGui::PopStyleVar();
+    ImGui::Text("KCD HDR: %s%s for settings", key_name(C.key), C.pad ? " or both sticks pressed" : ""); if (C.cmp && mi->hdr_out) ImGui::Text("%s switches between HDR and the original", key_name(C.cmp)); if (!mi->hdr_out) ImGui::TextColored(ImVec4(.95f, .65f, .30f, 1), mi->wine ? "HDR is off" : "Windows HDR is off"); ImGui::End(); ImGui::PopStyleVar();
 }
 static void label(MenuInfo *mi)   // after the compare key
 {
     ImGui::SetNextWindowPos(ImVec2(mi->w * .5f, 90 * scale), 0, ImVec2(.5f, 0)); ImGui::Begin("##label", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::TextUnformatted(mi->stock ? "Original picture" : "KCD HDR"); ImGui::End();
 }
+// ---- the analysis view (numbers: Analysis in menu.h). Idea and choice of readings: Lilium's HDR analysis; the code is our own ----
+static ID3D11ShaderResourceView *tex_make(ID3D11Texture2D **t, UINT w, UINT h)
+{
+    ID3D11Device *d = nullptr; ID3D11ShaderResourceView *v = nullptr; X->GetDevice(&d); D3D11_TEXTURE2D_DESC e = {}; e.Width = w; e.Height = h; e.MipLevels = e.ArraySize = 1; e.Format = DXGI_FORMAT_R8G8B8A8_UNORM; e.SampleDesc.Count = 1; e.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    if (SUCCEEDED(d->CreateTexture2D(&e, nullptr, t)) && FAILED(d->CreateShaderResourceView(*t, nullptr, &v))) v = nullptr;
+    d->Release(); return v;
+}
+static float pq(float n) { float y = powf(fmaxf(n, 0) / 10000, .1593017578f); return powf((.8359375f + 18.8515625f * y) / (1 + 18.6875f * y), 78.84375f); }
+static float unpq(float e) { float p = powf(e, 1 / 78.84375f); return 10000 * powf(fmaxf(p - .8359375f, 0) / (18.8515625f - 18.6875f * p), 1 / .1593017578f); }
+static ImU32 dot(float r, float g, float b, float a) { return IM_COL32((int)(r * 255 * a), (int)(g * 255 * a), (int)(b * 255 * a), 255); }
+static void analysis(MenuInfo *mi)
+{
+    static ID3D11Texture2D *tw, *tc; static ID3D11ShaderResourceView *vw = tex_make(&tw, WAVE_W, WAVE_H), *vc = tex_make(&tc, CIE_W, CIE_H); struct Pix { ImU32 w[WAVE_H][WAVE_W], c[CIE_H][CIE_W], tint[CIE_H][CIE_W]; }; static Pix *px = (Pix *)calloc(1, sizeof(Pix)); static float rows[WAVE_H];
+    static struct { float hi, avg, lo, mid, r[3]; } t; static float age = 1; const Analysis &a = *mi->an; const float s = scale, top = .9026f;     // 4000 nits
+    if (!vw || !vc || !px) return;
+    auto &w = px->w; auto &c = px->c; auto &tint = px->tint; const float paper = C.paper;
+    if (!rows[1]) { for (int y = 0; y < WAVE_H; y++) rows[y] = unpq((y + .5f) / WAVE_H * top);
+        for (int y = 0; y < CIE_H; y++) for (int x = 0; x < CIE_W; x++) { float u = (x + .5f) / 200, v = (y + .5f) / 200, Xx = u / v, Z = fmaxf(1 - u - v, 0) / v, r = 3.2410f * Xx - 1.5374f - .4986f * Z, g = -.9692f * Xx + 1.8760f + .0416f * Z, b = .0556f * Xx - .2040f + 1.0570f * Z;
+            r = fmaxf(r, 0); g = fmaxf(g, 0); b = fmaxf(b, 0); float m = fmaxf(r, fmaxf(g, b)); m = m > 0 ? m : 1; auto e = [&](float q) { return (int)(powf(q / m, 1 / 2.2f) * 255 + .5f); }; tint[y][x] = IM_COL32(e(r), e(g), e(b), 255); } }
+    // the graphs follow every frame, the numbers four times a second
+    age += ImGui::GetIO().DeltaTime; UINT all = a.range[0] + a.range[1] + a.range[2];
+    if (age > .25f && all) { age = 0; UINT lo = ~a.lo_not; t.hi = a.hi; memcpy(&t.lo, &lo, 4); t.avg = (float)((a.sum4_high * 4294967296.0 + a.sum4) / 4 / all); t.mid = a.centre; for (int i = 0; i < 3; i++) t.r[i] = 100.f * a.range[i] / all; }
+    const float full = logf(1 + (float)mi->w * mi->h / (mi->w > 2200 ? 4 : 1) / WAVE_W / 6);
+    for (int y = 0; y < WAVE_H; y++) { const float n = rows[y]; const bool g = n > paper, ye = n > 400 && g, r = n > 700 && g; UINT hits;
+        for (int x = 0; x < WAVE_W; x++) w[WAVE_H - 1 - y][x] = (hits = a.wave[y][x]) ? dot(r ? 1 : ye ? 1 : g ? .35f : .75f, r ? .3f : ye ? .85f : g ? .9f : .75f, r ? .25f : ye ? .2f : g ? .4f : .75f, fminf(.35f + .65f * logf(1 + (float)hits) / full, 1)) : IM_COL32(8, 8, 8, 255); }
+    for (int y = 0; y < CIE_H; y++) for (int x = 0; x < CIE_W; x++) c[CIE_H - 1 - y][x] = a.cie[y][x] ? tint[y][x] : IM_COL32(8, 8, 8, 255);
+    X->UpdateSubresource(tw, 0, nullptr, w, WAVE_W * 4, 0); X->UpdateSubresource(tc, 0, nullptr, c, CIE_W * 4, 0);
+
+    ImGui::SetNextWindowPos(ImVec2(mi->w - 24 * s, mi->h * .5f), 0, ImVec2(1, .5f)); ImGui::SetNextWindowSize(ImVec2(560 * s, 0));
+    ImGui::Begin("##analysis", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
+    auto line = [&](const char *what, const char *fmt, float v) { ImGui::TextDisabled("%s", what); ImGui::SameLine(190 * s); ImGui::Text(fmt, v); };
+    ImGui::BeginGroup(); ImGui::TextUnformatted(mi->stock ? "Analysis: original picture" : "Analysis: KCD HDR"); ImGui::Spacing();
+    line("Brightest", "%.0f nits", t.hi); line("Average", "%.0f nits", t.avg); line("Darkest", t.lo < 1 ? "%.3f nits" : "%.1f nits", t.lo); line("Middle of the screen", t.mid < 10 ? "%.2f nits" : "%.0f nits", t.mid); line("Peak setting", "%.0f nits", mi->peak);
+    ImGui::Spacing(); line("Normal (BT.709)", "%.2f %%", t.r[0]); line("Wide, up to P3", "%.2f %%", t.r[1]); line("Beyond P3", "%.2f %%", t.r[2]); ImGui::EndGroup();
+    ImDrawList *d = ImGui::GetWindowDrawList();
+    ImGui::SameLine(315 * s); const float k = (ImGui::GetContentRegionAvail().x) / CIE_W; ImVec2 o = ImGui::GetCursorScreenPos(); ImGui::Image((ImTextureID)(intptr_t)vc, ImVec2(CIE_W * k, CIE_H * k));
+    auto xy = [&](float x, float y) { return ImVec2(o.x + x * 200 * k, o.y + (CIE_H - y * 200) * k); };
+    d->AddTriangle(xy(.708f, .292f), xy(.170f, .797f), xy(.131f, .046f), IM_COL32(120, 120, 120, 255), s); d->AddTriangle(xy(.680f, .320f), xy(.265f, .690f), xy(.150f, .060f), IM_COL32(170, 150, 100, 255), s); d->AddTriangle(xy(.640f, .330f), xy(.300f, .600f), xy(.150f, .060f), IM_COL32(230, 230, 230, 255), s);
+    ImFont *f = ImGui::GetFont(); const float fs = 13 * s; d->AddText(f, fs, xy(.35f, .84f), IM_COL32(230, 230, 230, 255), "inner: BT.709"); d->AddText(f, fs, xy(.35f, .80f), IM_COL32(170, 150, 100, 255), "middle: P3"); d->AddText(f, fs, xy(.35f, .76f), IM_COL32(120, 120, 120, 255), "outer: BT.2020");
+    ImGui::Spacing(); ImGui::TextDisabled("Brightness from the left to the right edge of the picture");
+    const float lw = 46 * s, W2 = ImGui::GetContentRegionAvail().x - lw, H2 = 230 * s; o = ImGui::GetCursorScreenPos(); ImGui::SetCursorPosX(ImGui::GetCursorPosX() + lw); ImGui::Image((ImTextureID)(intptr_t)vw, ImVec2(W2, H2));
+    static const float at[] = { .1f, 1, 10, 50, 100, 200, 400, 1000, 2000, 4000 };
+    for (float n : at) { float y = o.y + H2 * (1 - pq(n) / top); char b[16]; snprintf(b, sizeof b, "%g", n); d->AddLine(ImVec2(o.x + lw, y), ImVec2(o.x + lw + W2, y), IM_COL32(255, 255, 255, 40), s); ImVec2 z = f->CalcTextSizeA(fs, 1e6f, 0, b); d->AddText(f, fs, ImVec2(o.x + lw - z.x - 6 * s, y - z.y * .5f), IM_COL32(160, 150, 130, 255), b); }
+    { float y = o.y + H2 * (1 - fminf(pq(mi->peak) / top, 1)); d->AddLine(ImVec2(o.x + lw, y), ImVec2(o.x + lw + W2, y), IM_COL32(230, 180, 80, 255), 1.5f * s); d->AddText(f, fs, ImVec2(o.x + lw + 6 * s, y - 16 * s), IM_COL32(230, 180, 80, 255), "peak setting"); }
+    ImGui::End();
+}
 extern "C" void menu_frame(void *rtv, MenuInfo *mi, int open)
 {
     if (!ready) return;
     float s = mi->h / 1080.f; s = s < .7f ? .7f : s; if (s != scale) style(s);
     feed(mi, open); ImGui_ImplDX11_NewFrame(); ImGui::NewFrame();
-    if (open) window(mi); else if (mi->say) label(mi); else hint(mi);
+    if (mi->an) analysis(mi);
+    if (open) window(mi); else if (mi->say) label(mi); else if (mi->hint) hint(mi);
     ImGui::Render(); ID3D11RenderTargetView *r = (ID3D11RenderTargetView *)rtv; X->OMSetRenderTargets(1, &r, nullptr); ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData()); r = nullptr; X->OMSetRenderTargets(1, &r, nullptr);
 }
 extern "C" int menu_wants_close(void) { int r = close_it; close_it = false; return r; }

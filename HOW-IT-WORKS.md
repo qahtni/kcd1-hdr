@@ -10,7 +10,7 @@ KCD renders the scene in 16-bit float. Its last HDR pass puts a film curve over 
 
 `KCDHDR.asi` uses no address of the game's code. It works at the Direct3D 11 level:
 
-1. **Swap chain.** The game gets an ordinary texture as its back buffer. The real swap chain is 10 bit, HDR10 (BT.2020, PQ). With the DLSS mod (1.2.0 or newer) that mod owns the swap chain, so frame generation works in HDR.
+1. **Swap chain.** The game gets an ordinary texture as its back buffer. The real swap chain is 10 bit, HDR10 (BT.2020, PQ). With frame generation from the DLSS mod (1.2.0 or newer) that mod owns the swap chain and asks this one for the HDR10 step, so generated frames are HDR too.
 2. **Shaders.** Nine pixel shaders are replaced, recognised by checksum: four versions of the tone mapping, two of the temporal anti-aliasing, sharpening, lens effects and the stretch to the screen. With values between 0 and 1 the replacements give the same result as the originals.
 3. **16-bit targets.** From the tone mapping to the end of the frame every 8-bit target of the screen's size (or a half, quarter, eighth) is swapped for a 16-bit float twin. The game's own textures stay as they are.
 4. **Output.** The finished picture is converted to HDR10 for the display's peak brightness. Above half way between white and the peak it rolls off smoothly instead of clipping.

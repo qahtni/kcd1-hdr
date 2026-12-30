@@ -21,7 +21,7 @@ The game renders in HDR inside, then cuts the picture down to SDR at the end. Th
 - An HDR display.
 - Windows with HDR on (the mod's window can switch it on), or Steam Deck OLED / Linux in Steam's Game Mode with HDR on.
 - Game version 1.9.8. Tested with the Steam version on Windows and Linux. The installer also finds GOG and Epic copies, which I can't test: please tell me if it works.
-- With my [DLSS mod](https://github.com/qahtni/kcd1-dlss): version 1.2.0 or newer, best the newest. Upscaling and frame generation then run in HDR too. Next to an older version this mod stays off.
+- With my [DLSS mod](https://github.com/qahtni/kcd1-dlss): version 1.2.0 or newer, best the newest. Upscaling and frame generation then run in HDR too. Next to an older version this mod stays off. Known issue: with DLSS mod 2.0.5 the game can crash when you change the resolution. The next version of the DLSS mod fixes this; until then, set the resolution before you install both.
 - Not on a Mac: the game stays in SDR there.
 
 ## Install
@@ -47,7 +47,10 @@ Attach `KCDHDR.log` from the folder with `KingdomCome.exe` and tell me your disp
 
 | Path | What |
 |---|---|
-| `src/kcd_hdr.c` | The plugin: swap chain, 16-bit targets, shader replacement, output |
+| `src/hdr_*.h` | What this mod adds: 16-bit targets (`hdr_twins.h`), shader replacement (`hdr_shaders.h`, `hdr_hooks.h`), conversion and analysis (`hdr_pass.h`), swap chain and HDR10 output (`hdr_output.h`) |
+| `src/kcd_hdr.c` | Puts the parts together and loads the plugin |
+| `src/plugin_base.h`, `settings.h`, `trace.h`, `commands.h` | Log, `KCDHDR.ini`, debug tools |
+| `src/kcd_*.h` | Code shared by all my KCD1 mods |
 | `src/menu.cpp`, `src/input.c` | The settings window, and keeping its input away from the game |
 | `src/uisat.h` | Keeps the game's menu shaders inside 0..1 in a 16-bit target |
 | `shaders/` | Tone mapping, anti-aliasing and output shaders |
