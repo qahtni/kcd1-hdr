@@ -40,21 +40,21 @@ pgrep -f '[K]ingdomCome\.exe' >/dev/null && die "The game is running. Close it f
 [ "$(sha "$SELF/install/KCDHDR.asi")" = "$ASI_SHA" ] || die "install/KCDHDR.asi is damaged. Download the mod again."
 [ "$(sha "$SELF/install/version.dll")" = "$UAL_SHA" ] || die "install/version.dll is damaged. Download the mod again."
 
-# 1. The two files next to KingdomCome.exe
-cp -f "$SELF/install/KCDHDR.asi" "$B/KCDHDR.asi" || die "Could not copy KCDHDR.asi to $B."
+# 1. The two files next to KingdomCome.exe (--remove-destination: a file that is a link into another folder must not change that folder)
+cp --remove-destination "$SELF/install/KCDHDR.asi" "$B/KCDHDR.asi" || die "Could not copy KCDHDR.asi to $B."
 echo "Plugin: $BN/KCDHDR.asi copied."
 if [ -e "$B/KCDHDR.ini" ]; then
   echo "Settings: $BN/KCDHDR.ini is already there. Kept."
 else
-  cp -f "$SELF/install/KCDHDR.ini" "$B/KCDHDR.ini" || die "Could not copy KCDHDR.ini to $B."
+  cp --remove-destination "$SELF/install/KCDHDR.ini" "$B/KCDHDR.ini" || die "Could not copy KCDHDR.ini to $B."
   echo "Settings: $BN/KCDHDR.ini copied."
 fi
 if [ -e "$B/version.dll" ] && [ "$(sha "$B/version.dll")" != "$UAL_SHA" ]; then
   echo "Loader: $BN/version.dll is already there and is a different file. Left alone."
   echo "        If it is an ASI loader, the mod loads through it. Check $BN/KCDHDR.log after a start."
 else
-  cp -f "$SELF/install/version.dll" "$B/version.dll" || die "Could not copy version.dll to $B."
-  cp -f "$SELF/install/Ultimate-ASI-Loader-LICENSE.txt" "$B/Ultimate-ASI-Loader-LICENSE.txt" 2>/dev/null
+  cp --remove-destination "$SELF/install/version.dll" "$B/version.dll" || die "Could not copy version.dll to $B."
+  cp --remove-destination "$SELF/install/Ultimate-ASI-Loader-LICENSE.txt" "$B/Ultimate-ASI-Loader-LICENSE.txt" 2>/dev/null
   echo "Loader: $BN/version.dll copied (Ultimate ASI Loader)."
 fi
 
@@ -115,7 +115,7 @@ if [ $STEAMGAME = 1 ] && [ $LO = 0 ]; then
   fi
 fi
 
-cp -f "$SELF/Uninstall-Linux-SteamDeck.sh" "$GAME/KCDHDR-Uninstall.sh" &&
+cp --remove-destination "$SELF/Uninstall-Linux-SteamDeck.sh" "$GAME/KCDHDR-Uninstall.sh" &&
   echo "Uninstaller copied to the game folder: KCDHDR-Uninstall.sh"
 
 if [ -e "$B/KCDDLSS.asi" ] && ! LC_ALL=C grep -qaF KCDDLSS_OwnsSwapChain "$B/KCDDLSS.asi"; then

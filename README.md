@@ -21,8 +21,9 @@ The game renders in HDR inside, then cuts the picture down to SDR at the end. Th
 - An HDR display.
 - Windows with HDR on (the mod's window can switch it on), or Steam Deck OLED / Linux in Steam's Game Mode with HDR on.
 - Game version 1.9.8. Tested with the Steam version on Windows and Linux. The installer also finds GOG and Epic copies, which I can't test: please tell me if it works.
-- With my [DLSS mod](https://github.com/qahtni/kcd1-dlss): version 1.2.0 or newer, best the newest. Upscaling and frame generation then run in HDR too. Next to an older version this mod stays off. Known issue: with DLSS mod 2.0.5 the game can crash when you change the resolution. The next version of the DLSS mod fixes this; until then, set the resolution before you install both.
-- Not on a Mac: the game stays in SDR there.
+- With my [DLSS mod](https://github.com/qahtni/kcd1-dlss): version 1.2.0 or newer, best the newest. Upscaling and frame generation then run in HDR too. Next to an older version this mod stays off. Known issue: with DLSS mod 2.0.5 the game can crash when you change the resolution. Set the resolution before you install both. Fixed in DLSS mod 2.0.6.
+- ENB: together with ENB **and** the DLSS mod up to version 2.0.5 the game crashes at the start. Use only two of the three until you have DLSS mod 2.0.6, which fixes it.
+- Mac (CrossOver): not supported. With D3DMetal the game stays in SDR, as without this mod. With DXMT the mod turns HDR on, but nobody has judged that picture by eye yet. `Enabled=0` in `KCDHDR.ini` turns the mod off.
 
 ## Install
 

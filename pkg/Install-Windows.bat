@@ -32,11 +32,13 @@ if not "%SZ%"=="%ASI_SIZE%" (set "ERR=install\KCDHDR.asi is damaged. Download th
 for %%F in ("%SELF%\install\version.dll") do set "SZ=%%~zF"
 if not "%SZ%"=="%UAL_SIZE%" (set "ERR=install\version.dll is damaged. Download the mod again." & goto :fail)
 
-attrib -r "%B%\KCDHDR.asi" >nul 2>nul
+rem Delete before each copy: a file that is a link into another folder must not change that folder
+del /f /q "%B%\KCDHDR.asi" 2>nul
 copy /y /b "%SELF%\install\KCDHDR.asi" "%B%\KCDHDR.asi" >nul || goto :copyfail
 del /q "%B%\KCDHDR.log" 2>nul
 echo Plugin: %BN%\KCDHDR.asi copied.
 if exist "%B%\KCDHDR.ini" (echo Settings: %BN%\KCDHDR.ini is already there. Kept.& goto :loader)
+del /f /q "%B%\KCDHDR.ini" 2>nul
 copy /y "%SELF%\install\KCDHDR.ini" "%B%\KCDHDR.ini" >nul || goto :copyfail
 echo Settings: %BN%\KCDHDR.ini copied.
 :loader
@@ -45,15 +47,16 @@ rem (no KCDHDR.log, no error). The game also asks for dinput8.dll by name, so th
 set "CUR2="
 if exist "%B%\dinput8.dll" for %%F in ("%B%\dinput8.dll") do set "CUR2=%%~zF"
 if defined CUR2 if not "%CUR2%"=="%UAL_SIZE%" (echo Loader: %BN%\dinput8.dll is already there and is a different file. Left alone.& goto :loader1)
-attrib -r "%B%\dinput8.dll" >nul 2>nul
+del /f /q "%B%\dinput8.dll" 2>nul
 copy /y /b "%SELF%\install\version.dll" "%B%\dinput8.dll" >nul || goto :copyfail
 echo Loader: %BN%\dinput8.dll copied, a second copy of the loader.
 :loader1
 set "CUR="
 if exist "%B%\version.dll" for %%F in ("%B%\version.dll") do set "CUR=%%~zF"
 if defined CUR if not "%CUR%"=="%UAL_SIZE%" goto :foreign
-attrib -r "%B%\version.dll" >nul 2>nul
+del /f /q "%B%\version.dll" 2>nul
 copy /y /b "%SELF%\install\version.dll" "%B%\version.dll" >nul || goto :copyfail
+del /f /q "%B%\Ultimate-ASI-Loader-LICENSE.txt" 2>nul
 copy /y "%SELF%\install\Ultimate-ASI-Loader-LICENSE.txt" "%B%\Ultimate-ASI-Loader-LICENSE.txt" >nul 2>nul
 echo Loader: %BN%\version.dll copied (Ultimate ASI Loader).
 goto :uninstaller
@@ -62,6 +65,7 @@ echo Loader: %BN%\version.dll is already there and is a different file. Left alo
 echo         If it is an ASI loader, the mod loads through it. Check %BN%\KCDHDR.log after a start.
 
 :uninstaller
+del /f /q "%GAME%\KCDHDR-Uninstall.bat" 2>nul
 copy /y "%SELF%\Uninstall-Windows.bat" "%GAME%\KCDHDR-Uninstall.bat" >nul && echo Uninstaller copied to the game folder: KCDHDR-Uninstall.bat
 if exist "%B%\KCDDLSS.asi" (pushd "%B%" & (findstr /m /c:"KCDDLSS_OwnsSwapChain" KCDDLSS.asi >nul 2>nul || type KCDDLSS.asi 2>nul | findstr /m /c:"KCDDLSS_OwnsSwapChain" >nul 2>nul || echo NOTE: the DLSS mod in %BN% is older than 1.2.0. KCD HDR stays off next to it: update the DLSS mod to 1.2.0 or newer.) & popd)
 echo.
