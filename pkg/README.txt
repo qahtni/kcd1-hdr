@@ -1,4 +1,4 @@
-NATIVE HDR BETA 1 (KCDHDR)
+NATIVE HDR BETA 2 (KCDHDR)
 Kingdom Come: Deliverance (Steam, 1.9.8)
 Author: mrtaxerman
 
@@ -85,7 +85,9 @@ GOOD TO KNOW
 - Made for game version 1.9.8 and tested with the Steam version. The installer
   also finds GOG and Epic copies, which I can't test: please tell me if it
   works.
-- Mac (CrossOver): no HDR, the game stays as without this mod.
+- Mac (CrossOver): not supported. With D3DMetal there is no HDR, the game stays
+  as without this mod. With DXMT the mod turns HDR on, but nobody has judged
+  that picture by eye yet. Enabled=0 in KCDHDR.ini turns the mod off.
 - No game file is changed.
 
 UNINSTALL

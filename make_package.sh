@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds dist/KCDHDR-BETA-1.7z from out/KCDHDR.asi (./build.sh first), KCDHDR.ini and pkg/.
+# Builds dist/KCDHDR-BETA-2.7z from out/KCDHDR.asi (./build.sh first), KCDHDR.ini and pkg/.
 # Needs 7z and two files of Ultimate ASI Loader 10.0.2 (THIRD_PARTY.md) in pkg/install/: its dinput8.dll as version.dll, its LICENSE as Ultimate-ASI-Loader-LICENSE.txt
-set -euo pipefail; cd "$(dirname "$0")"; V=BETA-1; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; P=$D/KCDHDR; mkdir -p "$P" dist
+set -euo pipefail; cd "$(dirname "$0")"; V=BETA-2; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; P=$D/KCDHDR; mkdir -p "$P" dist
 [ "$(sha256sum pkg/install/version.dll | cut -c1-64)" = 57ec56390c92a18b82f58855e63c93985e254d1e29d5f75cbc28dc08f96c8a12 ] || { echo "pkg/install/version.dll is not Ultimate ASI Loader 10.0.2"; exit 1; }
 cp -r pkg/. "$P/"; cp out/KCDHDR.asi "$P/install/"; cp third_party/imgui/LICENSE.txt "$P/install/Dear-ImGui-LICENSE.txt"
 crlf() { sed 's/\r$//; s/$/\r/' "$1" > "$2"; }; crlf KCDHDR.ini "$P/install/KCDHDR.ini"; for f in README.txt Install-Windows.bat Uninstall-Windows.bat; do python3 -I kcd_render.py kcdhdr "pkg/$f" | sed 's/\r$//; s/$/\r/' > "$P/$f"; done

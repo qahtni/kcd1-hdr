@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KCD HDR BETA 1 - installer for Steam Deck / Linux (Proton).
+# KCD HDR BETA 2 - installer for Steam Deck / Linux (Proton).
 #   bash Install-Linux-SteamDeck.sh [game folder]
 # Run it from the extracted archive, wherever that is (for example Downloads).
 # It finds the game itself: in every Steam library (native and Flatpak Steam, SD cards and other
@@ -33,7 +33,7 @@ die() { echo; echo "ERROR: $*"; echo "Nothing more was changed."; exit 1; }
 @KCD_STEPS@
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
-echo "KCD HDR BETA 1 - install"
+echo "KCD HDR BETA 2 - install"
 pick_game "$@"
 pgrep -f '[K]ingdomCome\.exe' >/dev/null && die "The game is running. Close it first."
 [ -f "$SELF/install/KCDHDR.asi" ] && [ -f "$SELF/install/KCDHDR.ini" ] && [ -f "$SELF/install/version.dll" ] || die "The install folder is missing from $SELF."

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KCD HDR BETA 1 - uninstaller for Steam Deck / Linux (Proton).
+# KCD HDR BETA 2 - uninstaller for Steam Deck / Linux (Proton).
 #   bash KCDHDR-Uninstall.sh            (in the game folder, put there by the installer)
 #   bash Uninstall-Linux-SteamDeck.sh [game folder] (in the extracted archive)
 # What it does (nothing else):
@@ -23,7 +23,7 @@ die() { echo; echo "ERROR: $*"; echo "Nothing more was changed."; exit 1; }
 @KCD_STEPS@
 
 SELF=$(cd "$(dirname "$0")" && pwd -P)
-echo "KCD HDR BETA 1 - uninstall"
+echo "KCD HDR BETA 2 - uninstall"
 [ $# = 0 ] && [ "$(basename "$0")" = KCDHDR-Uninstall.sh ] && set -- "$SELF"   # the installed copy: only its own game folder, never another copy of the game
 if [ $# -ge 1 ]; then
   is_game "$1" || die "No Kingdom Come: Deliverance in $1 (it is the folder with Bin, Data and Engine)."

@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem KCD HDR BETA 1 - installer for Windows.
+rem KCD HDR BETA 2 - installer for Windows.
 rem Double-click it in the extracted archive, wherever that is (for example Downloads).
 rem It finds the game itself: in every Steam library, else in the GOG Galaxy and Epic default
 rem folders. To pick a folder yourself, drag the game folder onto this file.
@@ -19,7 +19,7 @@ set "UAL_SIZE=2435816"
 set "SELF=%~dp0"
 set "SELF=%SELF:~0,-1%"
 set "ARG=%~1"
-echo KCD HDR BETA 1 - install
+echo KCD HDR BETA 2 - install
 call :findgame
 if not defined GAME goto :nogame
 echo Game folder: "%GAME%"
@@ -31,33 +31,37 @@ for %%F in ("%SELF%\install\KCDHDR.asi") do set "SZ=%%~zF"
 if not "%SZ%"=="%ASI_SIZE%" (set "ERR=install\KCDHDR.asi is damaged. Download the mod again." & goto :fail)
 for %%F in ("%SELF%\install\version.dll") do set "SZ=%%~zF"
 if not "%SZ%"=="%UAL_SIZE%" (set "ERR=install\version.dll is damaged. Download the mod again." & goto :fail)
+if not exist "%SELF%\Uninstall-Windows.bat" (set "ERR=Uninstall-Windows.bat is missing from the extracted folder." & goto :fail)
+rem A folder (or a link to one) with the name of one of the files: stop before anything is changed, "del" would empty it
+for %%F in (KCDHDR.asi KCDHDR.ini version.dll dinput8.dll) do call :nofolder %%F || goto :fail
+if exist "%GAME%\KCDHDR-Uninstall.bat\" (set "ERR=KCDHDR-Uninstall.bat in the game folder is a folder, not a file. Rename or move it, then start this again." & goto :fail)
 
-rem Delete before each copy: a file that is a link into another folder must not change that folder
-del /f /q "%B%\KCDHDR.asi" 2>nul
-copy /y /b "%SELF%\install\KCDHDR.asi" "%B%\KCDHDR.asi" >nul || goto :copyfail
-del /q "%B%\KCDHDR.log" 2>nul
+call :put KCDHDR.asi KCDHDR.asi || goto :copyfail
+if not exist "%B%\KCDHDR.log\" del /q "%B%\KCDHDR.log" 2>nul
 echo Plugin: %BN%\KCDHDR.asi copied.
+rem A link to a file that is gone counts as "exist" and has size 0, but cannot be read: treated as not there (here and for the loader below)
+set "SZ="
+if exist "%B%\KCDHDR.ini" for %%F in ("%B%\KCDHDR.ini") do set "SZ=%%~zF"
+if "%SZ%"=="0" type "%B%\KCDHDR.ini" >nul 2>nul || del /f /q "%B%\KCDHDR.ini" 2>nul
 if exist "%B%\KCDHDR.ini" (echo Settings: %BN%\KCDHDR.ini is already there. Kept.& goto :loader)
-del /f /q "%B%\KCDHDR.ini" 2>nul
-copy /y "%SELF%\install\KCDHDR.ini" "%B%\KCDHDR.ini" >nul || goto :copyfail
+call :put KCDHDR.ini KCDHDR.ini || goto :copyfail
 echo Settings: %BN%\KCDHDR.ini copied.
 :loader
 rem The loader goes in twice: on some PCs another program loads the Windows version.dll first and ours is skipped
 rem (no KCDHDR.log, no error). The game also asks for dinput8.dll by name, so the same file under that name is the fallback.
 set "CUR2="
 if exist "%B%\dinput8.dll" for %%F in ("%B%\dinput8.dll") do set "CUR2=%%~zF"
+if "%CUR2%"=="0" type "%B%\dinput8.dll" >nul 2>nul || set "CUR2="
 if defined CUR2 if not "%CUR2%"=="%UAL_SIZE%" (echo Loader: %BN%\dinput8.dll is already there and is a different file. Left alone.& goto :loader1)
-del /f /q "%B%\dinput8.dll" 2>nul
-copy /y /b "%SELF%\install\version.dll" "%B%\dinput8.dll" >nul || goto :copyfail
+call :put version.dll dinput8.dll || goto :copyfail
 echo Loader: %BN%\dinput8.dll copied, a second copy of the loader.
 :loader1
 set "CUR="
 if exist "%B%\version.dll" for %%F in ("%B%\version.dll") do set "CUR=%%~zF"
+if "%CUR%"=="0" type "%B%\version.dll" >nul 2>nul || set "CUR="
 if defined CUR if not "%CUR%"=="%UAL_SIZE%" goto :foreign
-del /f /q "%B%\version.dll" 2>nul
-copy /y /b "%SELF%\install\version.dll" "%B%\version.dll" >nul || goto :copyfail
-del /f /q "%B%\Ultimate-ASI-Loader-LICENSE.txt" 2>nul
-copy /y "%SELF%\install\Ultimate-ASI-Loader-LICENSE.txt" "%B%\Ultimate-ASI-Loader-LICENSE.txt" >nul 2>nul
+call :put version.dll version.dll || goto :copyfail
+call :put Ultimate-ASI-Loader-LICENSE.txt Ultimate-ASI-Loader-LICENSE.txt
 echo Loader: %BN%\version.dll copied (Ultimate ASI Loader).
 goto :uninstaller
 :foreign
@@ -92,6 +96,20 @@ echo Nothing more was changed.
 echo.
 pause
 exit /b 1
+
+rem nofolder NAME: fails when NAME next to KingdomCome.exe is a folder
+:nofolder
+if not exist "%B%\%~1\" exit /b 0
+set "ERR=%~1 next to KingdomCome.exe is a folder, not a file. Rename or move it, then start this again."
+exit /b 1
+
+rem put FILE NAME: install\FILE goes to the folder with KingdomCome.exe as NAME. The old one is deleted first: a file that is a link into another
+rem folder (mod managers do that) must not change that folder. A folder with that name is left alone.
+:put
+if exist "%B%\%~2\" exit /b 1
+del /f /q "%B%\%~2" >nul 2>nul
+copy /y /b "%SELF%\install\%~1" "%B%\%~2" >nul 2>nul || exit /b 1
+exit /b 0
 
 rem Game folder search: around this file, the dragged folder, then what Steam, GOG and Epic have written down themselves.
 rem Sets GAME and B, the folder in Bin that holds KingdomCome.exe (its name differs: Win64, on Epic Win64MasterMasterEpicPGO).

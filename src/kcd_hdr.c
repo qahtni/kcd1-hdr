@@ -35,7 +35,7 @@
 #include "kcd_dllnote.h"
 #include "kcd_ini_win.h"
 #include "kcd_textlog.h"
-#define VER "BETA 1"
+#define VER "BETA 2"
 
 #include "plugin_base.h"
 #include "hdr_shaders.h"

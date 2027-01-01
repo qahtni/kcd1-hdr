@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-rem KCD HDR BETA 1 - uninstaller for Windows.
+rem KCD HDR BETA 2 - uninstaller for Windows.
 rem Works from the game folder (the installer leaves a copy there as KCDHDR-Uninstall.bat)
 rem or from the extracted archive (it then finds the game the same way the installer does; or drag
 rem the game folder onto this file).
@@ -16,14 +16,15 @@ set "SELF=%SELF:~0,-1%"
 set "ARG=%~1"
 rem the installed copy: only its own game folder, never another copy of the game
 if not defined ARG if /i "%~n0"=="KCDHDR-Uninstall" set "ARG=%SELF%"
-echo KCD HDR BETA 1 - uninstall
+echo KCD HDR BETA 2 - uninstall
 call :findgame
 if not defined GAME goto :nogame
 echo Game folder: "%GAME%"
 tasklist /fi "imagename eq KingdomCome.exe" 2>nul | find /i "KingdomCome.exe" >nul && goto :running
 
-del /f /q "%B%\KCDHDR.asi" "%B%\KCDHDR.ini" "%B%\KCDHDR.log" "%B%\KCDHDR.cmd" "%B%\KCDHDR.prev.log" "%B%\KCDHDR_trace.txt" "%B%\KCDHDR_shot_out.raw" "%B%\KCDHDR_shot_scene.raw" 2>nul
-if exist "%B%\KCDHDR.asi" (set "ERR=Could not delete %BN%\KCDHDR.asi. Try right-click, Run as administrator." & goto :fail)
+rem a folder (or a link to one) with such a name is not ours and stays: "del" would empty it
+for %%F in (KCDHDR.asi KCDHDR.ini KCDHDR.log KCDHDR.cmd KCDHDR.prev.log KCDHDR_trace.txt KCDHDR_shot_out.raw KCDHDR_shot_scene.raw) do call :gone %%F
+if exist "%B%\KCDHDR.asi" if not exist "%B%\KCDHDR.asi\" (set "ERR=Could not delete %BN%\KCDHDR.asi. Try right-click, Run as administrator." & goto :fail)
 echo Plugin: %BN%\KCDHDR.asi removed.
 set "OTHER="
 if exist "%B%\*.asi" set "OTHER=1"
@@ -38,7 +39,8 @@ if not exist "%B%\version.dll" (echo Loader: no version.dll there.& goto :done)
 for %%F in ("%B%\version.dll") do set "CUR=%%~zF"
 if not "%CUR%"=="%UAL_SIZE%" (echo Loader: %BN%\version.dll is not the file this mod installs. Left alone.& goto :done)
 if defined OTHER (echo Loader: another .asi plugin is still in %BN%. The loader is left in place for it.& goto :done)
-del /f /q "%B%\version.dll" "%B%\Ultimate-ASI-Loader-LICENSE.txt" 2>nul
+del /f /q "%B%\version.dll" 2>nul
+call :gone Ultimate-ASI-Loader-LICENSE.txt
 if exist "%B%\version.dll" (set "ERR=Could not delete %BN%\version.dll. Try right-click, Run as administrator." & goto :fail)
 echo Loader: %BN%\version.dll removed.
 
@@ -48,7 +50,7 @@ echo Done. The game shows its normal picture again.
 echo.
 pause
 if /i "%SELF%"=="%GAME%" goto :delself
-del /q "%GAME%\KCDHDR-Uninstall.bat" 2>nul
+if not exist "%GAME%\KCDHDR-Uninstall.bat\" del /q "%GAME%\KCDHDR-Uninstall.bat" 2>nul
 exit /b 0
 :delself
 (goto) 2>nul & del /q "%~f0"
@@ -66,6 +68,11 @@ endlocal
 echo.
 pause
 exit /b 1
+
+rem gone NAME: delete the file NAME next to KingdomCome.exe
+:gone
+if not exist "%B%\%~1\" del /f /q "%B%\%~1" 2>nul
+exit /b 0
 
 rem Game folder search: around this file, the dragged folder, then what Steam, GOG and Epic have written down themselves.
 rem Sets GAME and B, the folder in Bin that holds KingdomCome.exe (its name differs: Win64, on Epic Win64MasterMasterEpicPGO).
